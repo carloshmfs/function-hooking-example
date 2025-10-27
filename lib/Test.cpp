@@ -46,33 +46,27 @@ public:
         }
 
         auto base_addr_str = line.substr(0, line.find("-"));
-        std::cout << ".text address: " << base_addr_str << std::endl;
+        std::cout << ".text address: 0x" << std::hex << base_addr_str << std::endl;
 
         return static_cast<uintptr_t>(std::stoll(base_addr_str, nullptr, 16));
     }
 
-    static void detour_function(uintptr_t hook_addr, uintptr_t target_addr)
+    static void detour_function(uintptr_t hook_addr, uintptr_t target_offset_addr)
     {
-        std::cout << "tick_hook addr: 0x" << std::hex << hook_addr << std::endl;
-        std::array<uint8_t, 5> call_in = { 0xE9 };
-        struct {
-            uint8_t op = 0xE9;
-            uint32_t addr;
-        } jmp;
-        jmp.addr = target_addr;
+        std::cout << "tick_hook addr 2: 0x" << std::hex << target_offset_addr << std::endl;
 
-        std::memcpy(reinterpret_cast<void*>(call_in.data()), reinterpret_cast<void*>(hook_addr), call_in.size());
-        // std::array<uint8_t, 5> call_in = { 0 };
         // std::memcpy(reinterpret_cast<void*>(call_in.data()), reinterpret_cast<void*>(hook_addr), call_in.size());
-        // for (const auto& byte : call_in) {
-        //     std::cout << std::hex << static_cast<int>(byte);
-        // }
-        // std::cout << std::endl;
+        std::array<char, 5> original_call_instruction;
+        std::memcpy(reinterpret_cast<void*>(original_call_instruction.data()), reinterpret_cast<void*>(hook_addr), 5);
+        for (const auto& byte : original_call_instruction) {
+            std::cout << "0x" << std::hex << static_cast<int>(byte & 0xFF) << " ";
+        }
+        std::cout << std::endl;
     }
 
     static void apply_hooks()
     {
-        auto base_addr = get_proc_base_addr(); // .text offset
+        const auto base_addr = get_proc_base_addr(); // .text offset
         detour_function(base_addr + TICK_FUNCTION_OFFSET, reinterpret_cast<uintptr_t>(tick_hook));
     }
 
